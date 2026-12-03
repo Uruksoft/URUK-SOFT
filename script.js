@@ -1,248 +1,109 @@
-// Preloader
-window.addEventListener('load', () => {
-    const preloader = document.querySelector('.preloader');
-    if (preloader) {
-        preloader.style.opacity = '0';
-        setTimeout(() => { preloader.style.display = 'none'; }, 500);
-    }
-});
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const root = document.documentElement;
 
-// تنشيط القائمة المتنقلة
-const burger = document.querySelector('.burger');
-const navLinks = document.querySelector('.nav-links');
+$('#y').textContent = new Date().getFullYear();
 
-if (burger && navLinks) {
-    burger.addEventListener('click', () => {
-        navLinks.classList.toggle('active');
-        burger.classList.toggle('toggle');
-    });
+// Theme
+$('#theme').onclick = () => {
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const next = dark ? 'light' : 'dark';
+  root.dataset.theme = next;
+  try { localStorage.setItem('theme', next); } catch (e) {}
+};
+
+// Mobile menu
+const links = $('#links');
+$('#burger').onclick = () => links.classList.toggle('open');
+$$('a', links).forEach(a => a.onclick = () => links.classList.remove('open'));
+
+// Stars
+const ns = 'http://www.w3.org/2000/svg', stars = $('#stars');
+for (let i = 0; i < 55; i++) {
+  const c = document.createElementNS(ns, 'circle');
+  c.setAttribute('cx', Math.random() * 1200);
+  c.setAttribute('cy', Math.random() * 380);
+  c.setAttribute('r', 0.6 + Math.random() * 1.2);
+  c.setAttribute('class', 'tw');
+  c.style.animationDelay = (Math.random() * 3) + 's';
+  stars.appendChild(c);
 }
 
-// إغلاق القائمة عند النقر على رابط
-document.querySelectorAll('.nav-links a').forEach(link => {
-    link.addEventListener('click', () => {
-        if (navLinks) navLinks.classList.remove('active');
-        if (burger) burger.classList.remove('toggle');
-    });
-});
+// Cuneiform band (duplicate for a seamless loop)
+const band = $('#band');
+band.innerHTML = band.innerHTML + band.innerHTML;
 
-// التمرير السلس للروابط
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function(e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
-        if (target) {
-            window.scrollTo({
-                top: target.offsetTop - 70,
-                behavior: 'smooth'
-            });
-        }
-    });
-});
-
-// تحديث السنة في الفوتر
-const yearSpan = document.getElementById('year');
-if (yearSpan) yearSpan.textContent = new Date().getFullYear();
-
-// ظهور الأقسان عند التمرير
-const sections = document.querySelectorAll('section');
-const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.classList.add('show');
-            const animateElements = entry.target.querySelectorAll('.animate__animated');
-            animateElements.forEach((el, index) => {
-                setTimeout(() => {
-                    const animateClass = el.classList[1];
-                    if (animateClass) el.classList.add(animateClass);
-                }, index * 150);
-            });
-        }
-    });
-}, { threshold: 0.1 });
-
-sections.forEach(section => observer.observe(section));
-
-// تغيير الهيدر وشريط التقدم
-window.addEventListener('scroll', () => {
-    const nav = document.querySelector('nav');
-    const isDark = document.body.classList.contains('dark-mode');
-
-    if (window.scrollY > 50) {
-        nav.style.boxShadow = '0 2px 15px rgba(0, 0, 0, 0.1)';
-        nav.style.background = isDark ? 'rgba(30, 30, 30, 0.98)' : 'rgba(255, 255, 255, 0.98)';
-    } else {
-        nav.style.boxShadow = '0 2px 15px rgba(0, 0, 0, 0.1)';
-        nav.style.background = isDark ? '#1E1E1E' : 'white';
-    }
-
-    const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
-    const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-    const scrolled = (winScroll / height) * 100;
-    const progressBar = document.getElementById("scrollProgress");
-    if (progressBar) progressBar.style.width = scrolled + "%";
-});
-
-// تأثير النص المتحرك Typed Text
-const words = ["تصميم واجهات الويب", "تطوير تطبيقات الأندرويد", "بناء الأنظمة المخصصة"];
-let i = 0;
-let timer;
-
-function typingEffect() {
-    let word = words[i].split("");
-    var loopTyping = function() {
-        if (word.length > 0) {
-            document.getElementById('typed-text').innerHTML += word.shift();
-        } else {
-            setTimeout(deletingEffect, 2000);
-            return false;
-        }
-        timer = setTimeout(loopTyping, 100);
-    };
-    loopTyping();
+// Parallax
+const scene = $('.scene'), hero = $('.hero');
+if (!reduce) {
+  hero.addEventListener('pointermove', e => scene.style.setProperty('--mx', ((e.clientX / innerWidth) - .5) * 2));
+  hero.addEventListener('pointerleave', () => scene.style.setProperty('--mx', 0));
 }
 
-function deletingEffect() {
-    let word = words[i].split("");
-    var loopDeleting = function() {
-        if (word.length > 0) {
-            word.pop();
-            document.getElementById('typed-text').innerHTML = word.join("");
-        } else {
-            if (words.length > (i + 1)) {
-                i++;
-            } else {
-                i = 0;
-            }
-            setTimeout(typingEffect, 500);
-            return false;
-        }
-        timer = setTimeout(loopDeleting, 50);
-    };
-    loopDeleting();
+// Scroll: progress bar + hero depth + scrollspy
+const bar = $('#bar');
+addEventListener('scroll', () => {
+  const max = root.scrollHeight - innerHeight;
+  bar.style.width = (max > 0 ? scrollY / max * 100 : 0) + '%';
+  if (!reduce && scrollY < innerHeight) scene.style.setProperty('--sy', scrollY / 12);
+}, { passive: true });
+
+const spy = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) $$('a', links).forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+}), { rootMargin: '-45% 0px -50% 0px' });
+$$('section.s').forEach(s => spy.observe(s));
+
+// Counters
+function count(el) {
+  const target = el.dataset.since ? new Date().getFullYear() - +el.dataset.since : +el.dataset.n;
+  const pre = el.dataset.pre || '';
+  if (reduce) { el.textContent = pre + target; return; }
+  const t0 = performance.now();
+  (function step(t) {
+    const p = Math.min((t - t0) / 1400, 1);
+    el.textContent = pre + Math.round(target * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(step);
+  })(t0);
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    if (document.getElementById('typed-text')) {
-        typingEffect();
-    }
+// Reveal on scroll
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add('in');
+  $$('[data-n],[data-since]', e.target).forEach(count);
+  io.unobserve(e.target);
+}), { threshold: .12 });
+$$('.rv').forEach(el => io.observe(el));
+
+// Card tilt (desktop pointers only)
+if (!reduce && matchMedia('(hover:hover)').matches) {
+  $$('[data-tilt]').forEach(card => {
+    card.addEventListener('pointermove', e => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 7 + 'deg');
+      card.style.setProperty('--rx', (.5 - (e.clientY - r.top) / r.height) * 7 + 'deg');
+    });
+    card.addEventListener('pointerleave', () => { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); });
+  });
+}
+
+// Portfolio filter
+$$('.filters button').forEach(b => b.onclick = () => {
+  $$('.filters button').forEach(x => x.classList.toggle('on', x === b));
+  $$('.proj').forEach(p => p.classList.toggle('hide', b.dataset.f !== 'all' && p.dataset.t !== b.dataset.f));
 });
 
-// 1. Dark Mode
-const themeToggleBtn = document.getElementById('theme-toggle');
-const currentTheme = localStorage.getItem('theme');
-
-if (currentTheme === 'dark') {
-    document.body.classList.add('dark-mode');
-    if (themeToggleBtn) themeToggleBtn.querySelector('i').classList.replace('fa-moon', 'fa-sun');
-}
-
-if (themeToggleBtn) {
-    themeToggleBtn.addEventListener('click', () => {
-        document.body.classList.toggle('dark-mode');
-        const isDark = document.body.classList.contains('dark-mode');
-        themeToggleBtn.querySelector('i').className = isDark ? 'fas fa-sun' : 'fas fa-moon';
-        localStorage.setItem('theme', isDark ? 'dark' : 'light');
-    });
-}
-
-// 2. Custom Cursor
-const cursorDot = document.querySelector('.cursor-dot');
-const cursorOutline = document.querySelector('.cursor-outline');
-
-if (cursorDot && cursorOutline && window.innerWidth > 768) {
-    window.addEventListener('mousemove', (e) => {
-        cursorDot.style.left = `${e.clientX}px`;
-        cursorDot.style.top = `${e.clientY}px`;
-        cursorOutline.animate({ left: `${e.clientX}px`, top: `${e.clientY}px` }, { duration: 500, fill: "forwards" });
-    });
-}
-
-// 3. Ripple Effect
-document.querySelectorAll('.cta-button, .bio-btn, .filter-btn, button').forEach(button => {
-    button.addEventListener('click', function (e) {
-        let x = e.clientX - e.target.getBoundingClientRect().left;
-        let y = e.clientY - e.target.getBoundingClientRect().top;
-        let ripples = document.createElement('span');
-        ripples.className = 'ripple';
-        ripples.style.left = x + 'px';
-        ripples.style.top = y + 'px';
-        this.appendChild(ripples);
-        setTimeout(() => { ripples.remove(); }, 600);
-    });
-});
-
-// 4. Portfolio Filter
-const filterBtns = document.querySelectorAll('.filter-btn');
-const portfolioItems = document.querySelectorAll('.portfolio-item');
-
-filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-        filterBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const filter = btn.getAttribute('data-filter');
-        portfolioItems.forEach(item => {
-            if (filter === 'all' || item.classList.contains(filter)) {
-                item.style.display = 'block';
-            } else {
-                item.style.display = 'none';
-            }
-        });
-    });
-});
-
-// 5. Back To Top
-const backToTopBtn = document.getElementById('backToTop');
-if (backToTopBtn) {
-    window.addEventListener('scroll', () => {
-        backToTopBtn.style.display = (window.scrollY > 300) ? 'block' : 'none';
-    });
-    backToTopBtn.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-}
-
-// 6. Modal Window للتفاصيل
-const modal = document.getElementById('projectModal');
-const closeModal = document.querySelector('.close-modal');
-const modalDetails = document.getElementById('modalDetails');
-
-document.querySelectorAll('.portfolio-item').forEach(item => {
-    item.addEventListener('click', (e) => {
-        if (e.target.tagName === 'A' || e.target.parentElement.tagName === 'A') return;
-        
-        const title = item.querySelector('h3').innerText;
-        const desc = item.querySelector('p').innerText;
-        const imgSrc = item.querySelector('.project-img').src;
-
-        if (modalDetails && modal) {
-            modalDetails.innerHTML = `
-                <img src="${imgSrc}" style="width:100%; max-height: 250px; object-fit: cover; border-radius:10px; margin-bottom:1rem;">
-                <h2 style="font-size: 1.6rem; margin-bottom: 0.5rem; color: var(--primary-color);">${title}</h2>
-                <p style="margin: 1rem 0; color: var(--text-light);">${desc}</p>
-                <p><strong>تطوير بواسطة:</strong> URUK SOFT</p>
-            `;
-            modal.style.display = 'block';
-        }
-    });
-});
-
-if (closeModal && modal) {
-    closeModal.addEventListener('click', () => modal.style.display = 'none');
-    window.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
-}
-
-// 7. Tilt Effect
-if (window.innerWidth > 768) {
-    document.querySelectorAll('.service-card, .portfolio-item, .bio-card').forEach(card => {
-        card.addEventListener('mousemove', (e) => {
-            const rect = card.getBoundingClientRect();
-            const x = e.clientX - rect.left - rect.width / 2;
-            const y = e.clientY - rect.top - rect.height / 2;
-            card.style.transform = `perspective(1000px) rotateX(${-y / 30}deg) rotateY(${x / 30}deg)`;
-        });
-        card.addEventListener('mouseleave', () => {
-            card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
-        });
-    });
+// Typing effect
+const words = ['تصميم واجهات الويب', 'تطوير تطبيقات الأندرويد', 'بناء الأنظمة المخصصة'], typed = $('#typed');
+if (reduce) typed.textContent = words[0];
+else {
+  let w = 0, c = 0, del = false;
+  (function tick() {
+    const full = words[w];
+    typed.textContent = full.slice(0, c);
+    if (!del && c === full.length) { del = true; return setTimeout(tick, 1800); }
+    if (del && c === 0) { del = false; w = (w + 1) % words.length; }
+    c += del ? -1 : 1;
+    setTimeout(tick, del ? 40 : 90);
+  })();
 }
